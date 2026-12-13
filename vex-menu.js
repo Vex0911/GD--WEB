@@ -14,10 +14,14 @@
 
   function enforceMenuFont(node) {
     if (!node || node.nodeType !== 1) return;
-    node.style.setProperty('font-family', 'Arial, Helvetica, sans-serif', 'important');
-    Array.prototype.forEach.call(node.querySelectorAll('*'), function (child) {
-      child.style.setProperty('font-family', 'Arial, Helvetica, sans-serif', 'important');
-    });
+    function forceFont(el) {
+      if (el.style.getPropertyValue('font-family') !== 'Arial, Helvetica, sans-serif' ||
+          el.style.getPropertyPriority('font-family') !== 'important') {
+        el.style.setProperty('font-family', 'Arial, Helvetica, sans-serif', 'important');
+      }
+    }
+    forceFont(node);
+    Array.prototype.forEach.call(node.querySelectorAll('*'), forceFont);
   }
 
   function build() {
@@ -40,7 +44,12 @@
         record.addedNodes.forEach(function (node) { enforceMenuFont(node); });
       });
     });
-    fontObserver.observe(root, { childList: true, subtree: true });
+    fontObserver.observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['style']
+    });
     win = root.querySelector('#vexMenuWindow');
     nav = root.querySelector('#vexMenuNav');
     content = root.querySelector('#vexMenuContent');
