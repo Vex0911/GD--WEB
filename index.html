@@ -3048,6 +3048,12 @@ window.addEventListener('keydown', gdPersistOnInteraction, true);
 document.getElementById('saveBtn').addEventListener('click', function (e) {
 e.preventDefault(); e.stopPropagation();
 if (!window.__gdRuntimeReady) return;
+if (window.AutoSafeMode && !window.AutoSafeMode.canSaveProgress()) {
+this.textContent = 'Blocked: cheat active';
+var blockedButton = this;
+setTimeout(function () { blockedButton.textContent = 'Save progress'; }, 3000);
+return;
+}
 scheduleSave(true);
 this.textContent = 'Save requested';
 var button = this; setTimeout(function () { button.textContent = 'Save progress'; }, 3000);
