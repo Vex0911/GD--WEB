@@ -9,7 +9,6 @@
   var replacementMeta = null;
   var originalSounds = Object.create(null);
   var dbPromise = null;
-  var installed = false;
 
   function openDB() {
     if (dbPromise) return dbPromise;
@@ -72,39 +71,6 @@
     if (!el) return;
     el.textContent = message;
     el.style.color = isError ? '#ff8b8b' : '#b7f7c5';
-  }
-
-  function installAudioHook() {
-    if (installed || !window.AudioBufferSourceNode) return;
-    var proto = window.AudioBufferSourceNode.prototype;
-    var original = proto.start;
-    if (typeof original !== 'function' || original.__gdJukeboxWrapped) return;
-
-    var wrapped = function () {
-      try {
-        if (replacementBuffer && this.buffer) {
-          var audio = window.Module && window.Module.__gdAudio;
-          var sounds = audio && audio.sounds;
-          if (sounds) {
-            var ids = Object.keys(sounds);
-            for (var i = 0; i < ids.length; i++) {
-              var sound = sounds[ids[i]];
-              if (sound && sound.buf === this.buffer &&
-                  basename(sound.name) === TARGET_NAME) {
-                this.buffer = replacementBuffer;
-                break;
-              }
-            }
-          }
-        }
-      } catch (error) {
-        console.warn('[Jukebox] Could not substitute the selected song:', error);
-      }
-      return original.apply(this, arguments);
-    };
-    wrapped.__gdJukeboxWrapped = true;
-    proto.start = wrapped;
-    installed = true;
   }
 
   function loadSavedTrack() {
@@ -220,7 +186,6 @@
   }
 
   function boot() {
-    installAudioHook();
     createPanel();
     loadSavedTrack().then(function (record) {
       if (record) {
