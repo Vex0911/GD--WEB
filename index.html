@@ -1549,6 +1549,11 @@ if (GD_DEBUG) {
 try { Error.stackTraceLimit = 400; } catch (e) {}
 }
 if (!GD_DEBUG) {
+/* The game logs heavily, so console.log/info/debug are silenced outside ?debug.
+   Keep the real functions for VEX Mod Loader, whose mod logs and lifecycle
+   diagnostics must stay visible. Everything else remains silenced. */
+try { window.__vexConsole = { log: console.log.bind(console), info: console.info.bind(console), debug: console.debug.bind(console) }; }
+catch (e) {}
 try { console.log = console.info = console.debug = function () {}; }
 catch (e) {}
 consoleEl.style.display = 'none';

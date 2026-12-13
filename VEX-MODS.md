@@ -37,6 +37,10 @@ IDs must be 2–48 lowercase letters, numbers, dots, underscores, or hyphens. A 
 - `VexMods.get(id)` — get one mod's metadata.
 - `VexMods.enable(id)`, `disable(id)`, `toggle(id)` — change its enabled state.
 - `VexMods.subscribe(callback)` — observe registry changes; returns an unsubscribe function.
+- `VexMods.install(source, filename)`, `installFromUrl(url)`, `uninstall(id)` — manage installed mods.
+- `VexMods.logs(id)` — the last 100 lines a mod logged (`{level, text, time}`).
+- `VexMods.problems()` — install and restore failures, including ones that left no mod behind.
+- `VexMods.diagnostics()` — loader version, installed ids, mod states, problems, and whether `console.log` is visible.
 
 The `api` passed to lifecycle methods provides:
 
@@ -44,9 +48,24 @@ The `api` passed to lifecycle methods provides:
 - `api.getGameState()` — basic runtime, in-level, and level-complete flags.
 - `api.getSetting(key, fallback)`, `api.setSetting(key, value)` — persistent primitive settings.
 - `api.on(eventName, callback)` — listen for a window event; returns a cleanup function.
-- `api.log(...args)` — namespaced console logging.
+- `api.log(...args)`, `api.warn(...args)`, `api.error(...args)` — namespaced logging (see below).
 
 Mod enabled states and settings are stored in browser local storage.
+
+## Logging and diagnostics
+
+The game page silences `console.log`, `console.info` and `console.debug` unless it is opened with `?debug`. VEX Mod Loader keeps the real `console.log` (saved by `index.html` as `window.__vexConsole`), so `api.log()` and the loader's own lifecycle messages (`registered`, `installed`, `enabling`, `enabled`, `disabling`, `disabled`, `uninstalled`, `restoring`) show in the browser console in normal play. Mod output is prefixed `[VexMod:<id>]` and loader output `[VexMods]`. Page code that calls `console.log` directly stays silenced.
+
+If a page does not provide `__vexConsole` and `console.log` has been replaced, the loader falls back to `console.warn` instead of dropping messages.
+
+Failures are reported, not hidden:
+
+- A mod that throws in `onEnable` or `onDisable` is left disabled with `status: "error"`, `error` (the message) and `errorPhase` (`"onEnable"` or `"onDisable"`). The full stack goes to `console.error` and to `VexMods.logs(id)`.
+- A file that fails to install (syntax error, throws, registers no mod or more than one) is rolled back completely, so no half-registered mod is left behind. The reason is recorded in `VexMods.problems()` and shown in the Mods tab.
+- A saved mod that fails to restore on refresh is recorded the same way, and the other saved mods still load.
+- Installed mods appear in devtools as `vex-mod://<filename>`, so stack traces and breakpoints point at your file.
+
+The Mods tab shows each mod's recent log lines and its error with the phase it happened in.
 
 ## Current limitations
 

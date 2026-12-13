@@ -288,6 +288,13 @@
       var mods = api && api.list ? api.list() : [];
       count.textContent = mods.length + (mods.length === 1 ? ' mod installed' : ' mods installed');
       items.innerHTML = '';
+      var problems = api && api.problems ? api.problems() : [];
+      problems.slice(-3).forEach(function (problem) {
+        var notice = document.createElement('div');
+        notice.className = 'vexModsProblem';
+        notice.textContent = (problem.phase === 'restore' ? 'Could not restore ' + (problem.id || 'a saved mod') : 'Install failed') + ': ' + problem.message;
+        items.appendChild(notice);
+      });
       if (!mods.length) {
         var emptyState = document.createElement('div');
         emptyState.className = 'vexModsEmpty';
@@ -309,7 +316,18 @@
         info.appendChild(name); info.appendChild(meta); info.appendChild(description);
         if (mod.error) {
           var error = document.createElement('small');
-          error.className = 'vexModError'; error.textContent = 'Error: ' + mod.error; info.appendChild(error);
+          error.className = 'vexModError';
+          error.textContent = 'Error' + (mod.errorPhase ? ' in ' + mod.errorPhase : '') + ': ' + mod.error;
+          info.appendChild(error);
+        }
+        var lines = api.logs ? api.logs(mod.id).slice(-5) : [];
+        if (lines.length) {
+          var log = document.createElement('pre');
+          log.className = 'vexModLog';
+          log.textContent = lines.map(function (line) {
+            return (line.level === 'log' ? '' : line.level.toUpperCase() + ': ') + line.text;
+          }).join('\n');
+          info.appendChild(log);
         }
         var actions = document.createElement('div');
         actions.className = 'vexModActions';
