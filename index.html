@@ -2040,14 +2040,27 @@ var gdDeferredLevelSave = false;
 function updateGameAutosave(reason) {
 if (window.Module && Module._gd_autosave_set) {
 var enabled = !/[?&]noauto(?:=|&|$)/.test(location.search) &&
-!window.__gdProgressMutation && window.gdInLevel !== true;
+!window.__gdProgressMutation && window.gdInLevel !== true &&
+!(window.AutoSafeMode && !window.AutoSafeMode.canSaveProgress());
 if (GD_DEBUG)
 console.info('[save] _gd_autosave_set ' + (enabled ? 'enabled' : 'disabled') +
 '; reason: ' + reason);
 Module._gd_autosave_set(enabled ? 1 : 0);
 }
 }
+window.__gdCheatStateChanged = function () {
+if (window.noclip === 1) {
+if (gdSaveTimer) clearTimeout(gdSaveTimer);
+gdSaveTimer = null;
+gdDeferredLevelSave = false;
+}
+updateGameAutosave('cheat state');
+};
 function performSave() {
+if (window.AutoSafeMode && !window.AutoSafeMode.canSaveProgress()) {
+if (GD_DEBUG) console.info('[save] blocked because a cheat is enabled');
+return Promise.resolve();
+}
 try {
 if (Module._gd_request_save) Module._gd_request_save();
 } catch (e) { console.error('Failed to save progress:', e); }
@@ -2071,7 +2084,8 @@ return runSave();
 }
 function scheduleSave(now, allowInLevel) {
 if (window.__gdProgressMutation || !window.__gdRuntimeReady ||
-    !window.__gdSavesRestored) return;
+    !window.__gdSavesRestored ||
+    (window.AutoSafeMode && !window.AutoSafeMode.canSaveProgress())) return;
 if (!allowInLevel && window.gdInLevel === true) {
 if (!gdDeferredLevelSave) {
 gdDeferredLevelSave = true;
@@ -3556,6 +3570,7 @@ else gdStart();
 window.addEventListener('beforeunload',function(e){
 if(window.__gdSkipBeforeUnloadSave)return;
 if(!window.__gdRuntimeReady)return;
+if(window.AutoSafeMode && !window.AutoSafeMode.canSaveProgress())return;
 if(gdSaveTimer)clearTimeout(gdSaveTimer);
 gdSaveTimer=null;
 performSave();
@@ -3568,6 +3583,7 @@ e.returnValue='';
 window.addEventListener('pagehide',function(){
 if(window.__gdSkipBeforeUnloadSave)return;
 if(!window.__gdRuntimeReady)return;
+if(window.AutoSafeMode && !window.AutoSafeMode.canSaveProgress())return;
 if(gdSaveTimer)clearTimeout(gdSaveTimer);
 gdSaveTimer=null;
 performSave();
@@ -3853,4 +3869,4 @@ document.addEventListener('pointerdown',firstPointerDown,true);
       navigator.storage.persist().catch(function () {});
     } catch (e) {}
   });
-})();</script><script src="https://cdn.jsdelivr.net/gh/Vex0911/GD--WEB@main/jukebox.js?v=fb24e1c"></script><script src="https://cdn.jsdelivr.net/gh/Vex0911/GD--WEB@a543f25ac47d73799e31a748c73b1782b89feff1/auto-safe-mode.js"></script><script src="https://cdn.jsdelivr.net/gh/Vex0911/GD--WEB@1937b6d905396f3b1c7bf1102895a30017cd43c6/vex-menu.js"></script></body></html>
+})();</script><script src="https://cdn.jsdelivr.net/gh/Vex0911/GD--WEB@main/jukebox.js?v=fb24e1c"></script><script src="https://cdn.jsdelivr.net/gh/Vex0911/GD--WEB@23ea4067b4f65a9ff030252a16391eb750a337de/auto-safe-mode.js"></script><script src="https://cdn.jsdelivr.net/gh/Vex0911/GD--WEB@1937b6d905396f3b1c7bf1102895a30017cd43c6/vex-menu.js"></script></body></html>
