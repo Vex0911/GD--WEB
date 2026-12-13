@@ -25,6 +25,10 @@
       "[AutoSafeMode] Saving: " +
       (canSaveProgress() ? "ALLOWED" : "BLOCKED")
     );
+
+    if (typeof window.__gdCheatStateChanged === "function") {
+      window.__gdCheatStateChanged();
+    }
   }
 
   window.AutoSafeMode = {
