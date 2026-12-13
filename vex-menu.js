@@ -41,7 +41,13 @@
     if (brandText) brandText.style.setProperty('font-family', 'Arial, Helvetica, sans-serif', 'important');
     var fontObserver = new MutationObserver(function (records) {
       records.forEach(function (record) {
-        record.addedNodes.forEach(function (node) { enforceMenuFont(node); });
+        if (record.type === 'attributes') {
+          enforceMenuFont(record.target);
+          return;
+        }
+        record.addedNodes.forEach(function (node) {
+          if (node.nodeType === 1) enforceMenuFont(node);
+        });
       });
     });
     fontObserver.observe(root, {
