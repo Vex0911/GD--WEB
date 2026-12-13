@@ -58,6 +58,7 @@
     });
 
     setupNoclipControl();
+    setupSolidWaveTrailControl();
 
     root.querySelector('#vexMenuClose').addEventListener('click', close);
     root.addEventListener('pointerdown', function (event) {
@@ -117,6 +118,55 @@
     });
 
     syncToggle();
+  }
+
+  function setupSolidWaveTrailControl() {
+    var playerPage = content.querySelector('[data-page="player"]');
+    if (!playerPage) return;
+
+    var card = document.createElement('div');
+    card.className = 'vexMenuControl vexMenuWaveTrail';
+    card.innerHTML =
+      '<div class="vexMenuControlInfo">' +
+        '<strong>Solid Wave Trail</strong>' +
+        '<span>Cosmetic setting — does not count as a cheat.</span>' +
+      '</div>' +
+      '<div class="vexMenuWaveOptions">' +
+        '<label class="vexMenuColorLabel">COLOR <input class="vexMenuColor" type="color" value="#ffffff"></label>' +
+        '<button class="vexMenuToggle" type="button" aria-pressed="false">OFF</button>' +
+      '</div>';
+
+    playerPage.appendChild(card);
+
+    var toggle = card.querySelector('.vexMenuToggle');
+    var color = card.querySelector('.vexMenuColor');
+    var enabled = localStorage.getItem('vexSolidWaveTrail') === '1';
+    var savedColor = localStorage.getItem('vexSolidWaveTrailColor');
+    if (savedColor && /^#[0-9a-f]{6}$/i.test(savedColor)) color.value = savedColor;
+
+    function publish() {
+      window.VexVisuals = window.VexVisuals || {};
+      window.VexVisuals.solidWaveTrail = enabled;
+      window.VexVisuals.solidWaveTrailColor = color.value;
+      toggle.textContent = enabled ? 'ON' : 'OFF';
+      toggle.setAttribute('aria-pressed', String(enabled));
+      window.dispatchEvent(new CustomEvent('vex:solid-wave-trail-change', {
+        detail: { enabled: enabled, color: color.value }
+      }));
+    }
+
+    toggle.addEventListener('click', function () {
+      enabled = !enabled;
+      localStorage.setItem('vexSolidWaveTrail', enabled ? '1' : '0');
+      publish();
+    });
+
+    color.addEventListener('input', function () {
+      localStorage.setItem('vexSolidWaveTrailColor', color.value);
+      publish();
+    });
+
+    publish();
   }
 
   function selectTab(id) {
