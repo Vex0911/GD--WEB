@@ -12,6 +12,52 @@
   ];
   var root, win, nav, content, activeTab = 'player', drag = null;
 
+  // Experimental Solid Wave Trail hook.
+  // This only works if the renderer exposes drawPolygon on window.
+  function installSolidWaveTrailHook() {
+    if (window.__vexSolidWaveTrailHookInstalled) return;
+    window.__vexSolidWaveTrailHookInstalled = true;
+
+    function wrapDrawPolygon(fn) {
+      if (typeof fn !== 'function' || fn.__vexSolidWaveTrailWrapped) return fn;
+      function wrappedDrawPolygon(points, color) {
+        var visuals = window.VexVisuals || {};
+        var normalized = String(color).toLowerCase().replace(/\\s+/g, '');
+        var isWhite = normalized === '#fff' || normalized === '#ffffff' ||
+          normalized === 'white' || normalized === 'rgb(255,255,255)';
+        if (visuals.solidWaveTrail && isWhite) return;
+        return fn.apply(this, arguments);
+      }
+      wrappedDrawPolygon.__vexSolidWaveTrailWrapped = true;
+      return wrappedDrawPolygon;
+    }
+
+    if (typeof window.drawPolygon === 'function') {
+      window.drawPolygon = wrapDrawPolygon(window.drawPolygon);
+      window.__vexSolidWaveTrailHookStatus = 'hooked';
+      return;
+    }
+
+    // If the game assigns a global drawPolygon after this script loads, wrap it then.
+    var descriptor = Object.getOwnPropertyDescriptor(window, 'drawPolygon');
+    if (!descriptor || descriptor.configurable) {
+      var current = descriptor && descriptor.get ? descriptor.get.call(window) : window.drawPolygon;
+      Object.defineProperty(window, 'drawPolygon', {
+        configurable: true,
+        enumerable: true,
+        get: function () { return current; },
+        set: function (fn) {
+          current = wrapDrawPolygon(fn);
+          window.__vexSolidWaveTrailHookStatus =
+            current && current.__vexSolidWaveTrailWrapped ? 'hooked' : 'waiting';
+        }
+      });
+    }
+    window.__vexSolidWaveTrailHookStatus = 'waiting';
+  }
+
+  installSolidWaveTrailHook();
+
   function build() {
     if (document.getElementById('vexMenuRoot')) return;
     root = document.createElement('div');
