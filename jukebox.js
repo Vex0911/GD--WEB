@@ -7,6 +7,7 @@
   var TARGET_NAME = 'stereomadness.mp3';
   var replacementBuffer = null;
   var replacementMeta = null;
+  var originalSounds = Object.create(null);
   var dbPromise = null;
   var installed = false;
 
@@ -53,6 +54,9 @@
     Object.keys(sounds).forEach(function (id) {
       var sound = sounds[id];
       if (!sound || basename(sound.name) !== TARGET_NAME) return;
+      if (!Object.prototype.hasOwnProperty.call(originalSounds, id)) {
+        originalSounds[id] = { buf: sound.buf, len: sound.len };
+      }
       sound.buf = replacementBuffer;
       sound.len = Math.round(replacementBuffer.duration * 1000);
       applied++;
@@ -198,9 +202,11 @@
           var sounds = audio && audio.sounds;
           if (sounds) Object.keys(sounds).forEach(function (id) {
             var sound = sounds[id];
-            if (sound && basename(sound.name) === TARGET_NAME && sound.buf === replacementBuffer) {
-              sound.buf = null;
-              sound.len = 0;
+            var original = originalSounds[id];
+            if (sound && original && sound.buf === replacementBuffer) {
+              sound.buf = original.buf;
+              sound.len = original.len;
+              delete originalSounds[id];
             }
           });
           replacementBuffer = null;
