@@ -29,18 +29,7 @@
 #vexMenuFooter b{color:#a78bfa;font-weight:700}
 @media(max-width:560px){#vexMenuWindow{width:calc(100vw - 18px);height:min(520px,calc(100vh - 18px))}#vexMenuNav{width:128px;flex-basis:128px;padding:10px 6px}.vexMenuTab{gap:7px;padding:9px 7px;font-size:11px}#vexMenuContent{padding:18px 14px}#vexMenuHeader{padding:0 12px}}
 
-/* Keep the menu independent of Geometry Dash's bitmap/custom game fonts. */
-#vexMenuRoot,
-#vexMenuRoot *,
-#vexMenuRoot *::before,
-#vexMenuRoot *::after {
-  font-family: Arial, Helvetica, sans-serif !important;
-  font-variant-ligatures: none !important;
-  text-transform: none;
-}
-
-/* Keep the brand label readable even if the game changes its inline font. */
-#vexMenuRoot #vexMenuBrand span:nth-child(2) {
-  font-family: Arial, Helvetica, sans-serif !important;
-  font-variant-ligatures: none !important;
-}
+/* Buttons do not inherit font-family by default; everything else inherits from #vexMenuRoot.
+   The menu is excluded from the game's ScSans text scrambler via [data-noscramble] (see vex-menu.js),
+   so no !important font overrides are needed here. */
+#vexMenuRoot button{font-family:inherit}

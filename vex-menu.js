@@ -12,22 +12,19 @@
   ];
   var root, win, nav, content, activeTab = 'player', drag = null;
 
-  function enforceMenuFont(node) {
-    if (!node || node.nodeType !== 1) return;
-    function forceFont(el) {
-      if (el.style.getPropertyValue('font-family') !== 'Arial, Helvetica, sans-serif' ||
-          el.style.getPropertyPriority('font-family') !== 'important') {
-        el.style.setProperty('font-family', 'Arial, Helvetica, sans-serif', 'important');
-      }
-    }
-    forceFont(node);
-    Array.prototype.forEach.call(node.querySelectorAll('*'), forceFont);
-  }
-
   function build() {
     if (document.getElementById('vexMenuRoot')) return;
     root = document.createElement('div');
     root.id = 'vexMenuRoot';
+    /* The page's text scrambler (inline loader in index.html) rewrites every text node with a
+       substitution cipher and tags the parent `.sc-f` so the ScSans cipher font can draw it.
+       Menu text is plain readable text in a normal font, so opt the whole menu out. The scrambler
+       skips any node that has a `[data-noscramble]` ancestor, which also covers every element
+       this menu creates later. Without this, menu text is scrambled and shows as gibberish in
+       any font other than ScSans. Setting it before the root is attached keeps even the first
+       pass from touching it. Note: the scrambler still rewrites `alt` / `aria-label` on nodes
+       added later, so give those to nodes that exist when the menu is built. */
+    root.setAttribute('data-noscramble', '');
     root.innerHTML =
       '<section id="vexMenuWindow" role="dialog" aria-label="VEX MENU" aria-modal="false">' +
         '<header id="vexMenuHeader"><div id="vexMenuBrand"><span id="vexMenuMark">V</span><span>VEX MENU</span><span id="vexMenuVersion">0.1.0</span></div><button id="vexMenuClose" type="button" aria-label="Close menu">×</button></header>' +
@@ -35,27 +32,6 @@
         '<footer id="vexMenuFooter"><span>VEX MOD FRAMEWORK</span><span>TOGGLE <b>F4</b></span></footer>' +
       '</section>';
     document.body.appendChild(root);
-    enforceMenuFont(root);
-    /* Explicitly force the visible brand text, matching the successful console override. */
-    var brandText = root.querySelector('#vexMenuBrand span:nth-child(2)');
-    if (brandText) brandText.style.setProperty('font-family', 'Arial, Helvetica, sans-serif', 'important');
-    var fontObserver = new MutationObserver(function (records) {
-      records.forEach(function (record) {
-        if (record.type === 'attributes') {
-          enforceMenuFont(record.target);
-          return;
-        }
-        record.addedNodes.forEach(function (node) {
-          if (node.nodeType === 1) enforceMenuFont(node);
-        });
-      });
-    });
-    fontObserver.observe(root, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['style']
-    });
     win = root.querySelector('#vexMenuWindow');
     nav = root.querySelector('#vexMenuNav');
     content = root.querySelector('#vexMenuContent');
