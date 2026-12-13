@@ -57,6 +57,8 @@
       content.appendChild(page);
     });
 
+    setupNoclipControl();
+
     root.querySelector('#vexMenuClose').addEventListener('click', close);
     root.addEventListener('pointerdown', function (event) {
       if (event.target === root) close();
@@ -84,6 +86,37 @@
     header.addEventListener('pointerup', stopDrag);
     header.addEventListener('pointercancel', stopDrag);
     selectTab(activeTab);
+  }
+
+  function setupNoclipControl() {
+    var emptyCard = content.querySelector('[data-page="player"] .vexMenuEmpty');
+    if (!emptyCard) return;
+
+    emptyCard.className = 'vexMenuControl';
+    emptyCard.innerHTML =
+      '<div class="vexMenuControlInfo">' +
+        '<strong>Noclip</strong>' +
+        '<span>Collision bypass (game hook still pending).</span>' +
+      '</div>' +
+      '<button class="vexMenuToggle" type="button" aria-pressed="false">OFF</button>';
+
+    var toggle = emptyCard.querySelector('.vexMenuToggle');
+
+    function syncToggle() {
+      var enabled = window.noclip === 1;
+      toggle.textContent = enabled ? 'ON' : 'OFF';
+      toggle.setAttribute('aria-pressed', String(enabled));
+    }
+
+    toggle.addEventListener('click', function () {
+      window.noclip = window.noclip === 1 ? 0 : 1;
+      if (window.AutoSafeMode) {
+        window.AutoSafeMode.onNoclipToggle(window.noclip);
+      }
+      syncToggle();
+    });
+
+    syncToggle();
   }
 
   function selectTab(id) {
