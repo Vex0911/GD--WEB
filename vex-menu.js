@@ -32,6 +32,9 @@
       '</section>';
     document.body.appendChild(root);
     enforceMenuFont(root);
+    /* Explicitly force the visible brand text, matching the successful console override. */
+    var brandText = root.querySelector('#vexMenuBrand span:nth-child(2)');
+    if (brandText) brandText.style.setProperty('font-family', 'Arial, Helvetica, sans-serif', 'important');
     var fontObserver = new MutationObserver(function (records) {
       records.forEach(function (record) {
         record.addedNodes.forEach(function (node) { enforceMenuFont(node); });
