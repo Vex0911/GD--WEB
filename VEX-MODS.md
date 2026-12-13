@@ -4,7 +4,9 @@ VEX Mod Loader is a small JavaScript mod registry for the GD--WEB port. It is no
 
 ## Loading
 
-The loader is included by `index.html` before `vex-menu.js`. A mod script can register itself after `window.VexMods` exists.
+The loader is included by `index.html` before `vex-menu.js`. Use the Mods tab to upload a `.js` file or install from a direct HTTP(S) URL. Each file must register exactly one mod. Installed source is saved in browser local storage and restored on the next page load.
+
+You can also install programmatically with `VexMods.install(source, filename)` or `VexMods.installFromUrl(url)`, and remove a mod with `VexMods.uninstall(id)`.
 
 ## Minimal mod
 
@@ -48,7 +50,8 @@ Mod enabled states and settings are stored in browser local storage.
 
 ## Current limitations
 
-- The loader manages mods that register through JavaScript; it does not yet discover or download mod packages.
+- The installer accepts JavaScript files only; it does not support .geode packages or automatic discovery from mod repositories.
+- URL installation requires the host to permit cross-origin fetches (CORS).
 - Mods are not sandboxed. A loaded script runs with the page's privileges, so only use code you trust.
 - The API deliberately does not expose arbitrary native WebAssembly calls or claim that collision, physics, or rendering hooks are implemented.
 - Noclip remains a UI toggle with save protection; actual collision bypass is still pending.
