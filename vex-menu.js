@@ -8,6 +8,7 @@
     { id: 'performance', label: 'Performance', icon: '⌁', description: 'Frame rate and performance controls.' },
     { id: 'visuals', label: 'Visuals', icon: '◉', description: 'Visual adjustments and interface options.' },
     { id: 'jukebox', label: 'Jukebox', icon: '♫', description: 'Custom music and song management.' },
+    { id: 'mods', label: 'Mods', icon: '⬡', description: 'Manage installed JavaScript mods.' },
     { id: 'settings', label: 'Settings', icon: '⚙', description: 'VEX MENU configuration.' }
   ];
   var root, win, nav, content, activeTab = 'player', drag = null;
@@ -105,6 +106,7 @@
 
     setupNoclipControl();
     setupSolidWaveTrailControl();
+    setupModsPage();
 
     root.querySelector('#vexMenuClose').addEventListener('click', close);
     root.addEventListener('pointerdown', function (event) {
@@ -215,6 +217,61 @@
     publish();
   }
 
+  function setupModsPage() {
+    var page = content.querySelector('[data-page="mods"]');
+    if (!page) return;
+    var empty = page.querySelector('.vexMenuEmpty');
+    if (empty) empty.remove();
+    var list = document.createElement('div');
+    list.className = 'vexModsList';
+    list.innerHTML = '<div class="vexModsToolbar"><span class="vexModsCount">0 installed</span><button type="button" class="vexModsRefresh">REFRESH</button></div><div class="vexModsItems"></div><p class="vexModsNote">Mods register through the VEX JavaScript API. Only install code you trust.</p>';
+    page.appendChild(list);
+    var items = list.querySelector('.vexModsItems');
+    var count = list.querySelector('.vexModsCount');
+    function render() {
+      var api = window.VexMods;
+      var mods = api && api.list ? api.list() : [];
+      count.textContent = mods.length + (mods.length === 1 ? ' mod installed' : ' mods installed');
+      items.innerHTML = '';
+      if (!mods.length) {
+        var emptyState = document.createElement('div');
+        emptyState.className = 'vexModsEmpty';
+        emptyState.textContent = 'No mods installed yet. The loader is ready for VEX-compatible mods.';
+        items.appendChild(emptyState);
+        return;
+      }
+      mods.forEach(function (mod) {
+        var card = document.createElement('article');
+        card.className = 'vexModCard';
+        var info = document.createElement('div');
+        info.className = 'vexModInfo';
+        var name = document.createElement('strong');
+        name.textContent = mod.name;
+        var meta = document.createElement('span');
+        meta.textContent = 'v' + mod.version + ' · ' + mod.author;
+        var description = document.createElement('p');
+        description.textContent = mod.description;
+        info.appendChild(name); info.appendChild(meta); info.appendChild(description);
+        if (mod.error) {
+          var error = document.createElement('small');
+          error.className = 'vexModError'; error.textContent = 'Error: ' + mod.error; info.appendChild(error);
+        }
+        var button = document.createElement('button');
+        button.type = 'button'; button.className = 'vexMenuToggle';
+        button.textContent = mod.enabled ? 'ON' : 'OFF';
+        button.setAttribute('aria-pressed', String(mod.enabled));
+        button.addEventListener('click', function () {
+          try { window.VexMods.toggle(mod.id); } catch (e) { console.error('[VEX MENU] Mod toggle failed:', e); }
+          render();
+        });
+        card.appendChild(info); card.appendChild(button); items.appendChild(card);
+      });
+    }
+    list.querySelector('.vexModsRefresh').addEventListener('click', render);
+    window.addEventListener('vex:mods-ready', render);
+    window.addEventListener('vex:mods-change', render);
+    render();
+  }
   function selectTab(id) {
     activeTab = id;
     Array.prototype.forEach.call(nav.querySelectorAll('.vexMenuTab'), function (button) {
