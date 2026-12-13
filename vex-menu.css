@@ -33,3 +33,11 @@
    The menu is excluded from the game's ScSans text scrambler via [data-noscramble] (see vex-menu.js),
    so no !important font overrides are needed here. */
 #vexMenuRoot button{font-family:inherit}
+
+
+/* Player mod controls */
+.vexMenuControl{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border:1px solid #a78bfa20;border-radius:11px;background:rgba(167,139,250,.045)}
+.vexMenuControlInfo strong{display:block;margin-bottom:5px;color:#e7def8;font-size:12px}
+.vexMenuControlInfo span{color:#9188a4;font-size:11px}
+.vexMenuToggle{min-width:62px;padding:8px 13px;border:1px solid #a78bfa55;border-radius:8px;background:#8b5cf622;color:#c4b5fd;font-size:11px;font-weight:800;letter-spacing:1px;cursor:pointer}
+.vexMenuToggle[aria-pressed="true"]{border-color:#86efac66;background:#22c55e22;color:#86efac}
