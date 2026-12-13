@@ -12,6 +12,14 @@
   ];
   var root, win, nav, content, activeTab = 'player', drag = null;
 
+  function enforceMenuFont(node) {
+    if (!node || node.nodeType !== 1) return;
+    node.style.setProperty('font-family', 'Arial, Helvetica, sans-serif', 'important');
+    Array.prototype.forEach.call(node.querySelectorAll('*'), function (child) {
+      child.style.setProperty('font-family', 'Arial, Helvetica, sans-serif', 'important');
+    });
+  }
+
   function build() {
     if (document.getElementById('vexMenuRoot')) return;
     root = document.createElement('div');
@@ -23,6 +31,13 @@
         '<footer id="vexMenuFooter"><span>VEX MOD FRAMEWORK</span><span>TOGGLE <b>F4</b></span></footer>' +
       '</section>';
     document.body.appendChild(root);
+    enforceMenuFont(root);
+    var fontObserver = new MutationObserver(function (records) {
+      records.forEach(function (record) {
+        record.addedNodes.forEach(function (node) { enforceMenuFont(node); });
+      });
+    });
+    fontObserver.observe(root, { childList: true, subtree: true });
     win = root.querySelector('#vexMenuWindow');
     nav = root.querySelector('#vexMenuNav');
     content = root.querySelector('#vexMenuContent');
