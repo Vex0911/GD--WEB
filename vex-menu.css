@@ -38,3 +38,9 @@
   font-variant-ligatures: none !important;
   text-transform: none;
 }
+
+/* Keep the brand label readable even if the game changes its inline font. */
+#vexMenuRoot #vexMenuBrand span:nth-child(2) {
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-variant-ligatures: none !important;
+}
