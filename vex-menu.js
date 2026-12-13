@@ -224,10 +224,65 @@
     if (empty) empty.remove();
     var list = document.createElement('div');
     list.className = 'vexModsList';
-    list.innerHTML = '<div class="vexModsToolbar"><span class="vexModsCount">0 installed</span><button type="button" class="vexModsRefresh">REFRESH</button></div><div class="vexModsItems"></div><p class="vexModsNote">Mods register through the VEX JavaScript API. Only install code you trust.</p>';
+    list.innerHTML =
+      '<div class="vexModsInstaller">' +
+        '<div class="vexModsInstallTitle">INSTALL A MOD</div>' +
+        '<label class="vexModsFileLabel">UPLOAD JAVASCRIPT FILE<input class="vexModsFile" type="file" accept=".js,text/javascript,application/javascript"></label>' +
+        '<div class="vexModsUrlRow"><input class="vexModsUrl" type="url" placeholder="https://example.com/mod.js" aria-label="Direct mod URL"><button type="button" class="vexModsInstallUrl">INSTALL URL</button></div>' +
+        '<div class="vexModsStatus" role="status">Choose a .js file or enter a direct URL.</div>' +
+      '</div>' +
+      '<div class="vexModsToolbar"><span class="vexModsCount">0 installed</span><button type="button" class="vexModsRefresh">REFRESH</button></div>' +
+      '<div class="vexModsItems"></div>' +
+      '<p class="vexModsNote">Only install mods from sources you trust. JavaScript mods can access game data and browser storage. Each file must register exactly one VEX mod.</p>';
     page.appendChild(list);
     var items = list.querySelector('.vexModsItems');
     var count = list.querySelector('.vexModsCount');
+    var status = list.querySelector('.vexModsStatus');
+    var fileInput = list.querySelector('.vexModsFile');
+    var urlInput = list.querySelector('.vexModsUrl');
+    function setStatus(message, isError) {
+      status.textContent = message;
+      status.classList.toggle('is-error', !!isError);
+    }
+    function installSource(source, filename) {
+      try {
+        var mod = window.VexMods.install(source, filename);
+        setStatus('Installed ' + mod.name + ' (' + mod.id + ').', false);
+        render();
+      } catch (error) {
+        setStatus(error.message || String(error), true);
+      }
+    }
+    fileInput.addEventListener('change', function () {
+      var file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      if (!/\\.js$/i.test(file.name)) {
+        setStatus('Please select a .js file.', true);
+        fileInput.value = '';
+        return;
+      }
+      if (file.size > 512 * 1024) {
+        setStatus('Mod files must be 512 KB or smaller.', true);
+        fileInput.value = '';
+        return;
+      }
+      var reader = new FileReader();
+      reader.onload = function () { installSource(String(reader.result || ''), file.name); fileInput.value = ''; };
+      reader.onerror = function () { setStatus('Could not read that file.', true); fileInput.value = ''; };
+      reader.readAsText(file);
+    });
+    list.querySelector('.vexModsInstallUrl').addEventListener('click', function () {
+      var url = urlInput.value.trim();
+      if (!url) { setStatus('Enter a direct URL to a JavaScript file.', true); return; }
+      setStatus('Downloading mod…', false);
+      window.VexMods.installFromUrl(url).then(function (mod) {
+        setStatus('Installed ' + mod.name + ' (' + mod.id + ').', false);
+        urlInput.value = '';
+        render();
+      }).catch(function (error) {
+        setStatus(error.message || String(error), true);
+      });
+    });
     function render() {
       var api = window.VexMods;
       var mods = api && api.list ? api.list() : [];
@@ -236,7 +291,7 @@
       if (!mods.length) {
         var emptyState = document.createElement('div');
         emptyState.className = 'vexModsEmpty';
-        emptyState.textContent = 'No mods installed yet. The loader is ready for VEX-compatible mods.';
+        emptyState.textContent = 'No mods installed yet. Upload a .js file or install one from a direct URL.';
         items.appendChild(emptyState);
         return;
       }
@@ -256,6 +311,8 @@
           var error = document.createElement('small');
           error.className = 'vexModError'; error.textContent = 'Error: ' + mod.error; info.appendChild(error);
         }
+        var actions = document.createElement('div');
+        actions.className = 'vexModActions';
         var button = document.createElement('button');
         button.type = 'button'; button.className = 'vexMenuToggle';
         button.textContent = mod.enabled ? 'ON' : 'OFF';
@@ -264,7 +321,16 @@
           try { window.VexMods.toggle(mod.id); } catch (e) { console.error('[VEX MENU] Mod toggle failed:', e); }
           render();
         });
-        card.appendChild(info); card.appendChild(button); items.appendChild(card);
+        var remove = document.createElement('button');
+        remove.type = 'button'; remove.className = 'vexModsRemove'; remove.textContent = 'REMOVE';
+        remove.addEventListener('click', function () {
+          if (!window.confirm('Remove "' + mod.name + '"? Its saved code and settings will be deleted.')) return;
+          try { window.VexMods.uninstall(mod.id); setStatus('Removed ' + mod.name + '.', false); }
+          catch (error) { setStatus(error.message || String(error), true); }
+          render();
+        });
+        actions.appendChild(button); actions.appendChild(remove);
+        card.appendChild(info); card.appendChild(actions); items.appendChild(card);
       });
     }
     list.querySelector('.vexModsRefresh').addEventListener('click', render);
