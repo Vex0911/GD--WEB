@@ -44,6 +44,25 @@
     return String(path || '').replace(/\\/g, '/').split('/').pop().toLowerCase();
   }
 
+  function applyReplacementToSounds() {
+    var audio = window.Module && window.Module.__gdAudio;
+    var sounds = audio && audio.sounds;
+    if (!replacementBuffer || !sounds) return 0;
+
+    var applied = 0;
+    Object.keys(sounds).forEach(function (id) {
+      var sound = sounds[id];
+      if (!sound || basename(sound.name) !== TARGET_NAME) return;
+      sound.buf = replacementBuffer;
+      sound.len = Math.round(replacementBuffer.duration * 1000);
+      applied++;
+    });
+    if (applied) {
+      console.info('[Jukebox] Replacement buffer assigned to ' + applied + ' loaded sound(s).');
+    }
+    return applied;
+  }
+
   function status(message, isError) {
     var el = document.getElementById('gdJukeboxStatus');
     if (!el) return;
@@ -95,6 +114,7 @@
         }).then(function (buffer) {
           replacementBuffer = buffer;
           replacementMeta = record;
+          applyReplacementToSounds();
           return record;
         });
       });
@@ -159,9 +179,12 @@
       }).then(function (buffer) {
         replacementBuffer = buffer;
         replacementMeta = { name: file.name, size: file.size };
+        var applied = applyReplacementToSounds();
         document.getElementById('gdJukeboxCurrent').textContent =
           'Selected: ' + file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
-        status('Saved. Restart Stereo Madness or replay it for the replacement to take effect.');
+        status(applied
+          ? 'Saved and assigned to the loaded Stereo Madness sound. Restart the level to hear it.'
+          : 'Saved. The Stereo Madness sound is not loaded yet; enter the level, then reselect the file if needed.');
       }).catch(function (error) {
         console.error('[Jukebox] Import failed:', error);
         status('Import failed: ' + (error && error.message ? error.message : error), true);
@@ -171,6 +194,15 @@
     document.getElementById('gdJukeboxClear').addEventListener('click', function () {
       dbAction('readwrite', function (store) { return store.delete(TARGET_ID); })
         .then(function () {
+          var audio = window.Module && window.Module.__gdAudio;
+          var sounds = audio && audio.sounds;
+          if (sounds) Object.keys(sounds).forEach(function (id) {
+            var sound = sounds[id];
+            if (sound && basename(sound.name) === TARGET_NAME && sound.buf === replacementBuffer) {
+              sound.buf = null;
+              sound.len = 0;
+            }
+          });
           replacementBuffer = null;
           replacementMeta = null;
           document.getElementById('gdJukeboxCurrent').textContent = 'No replacement selected.';
@@ -188,7 +220,10 @@
       if (record) {
         document.getElementById('gdJukeboxCurrent').textContent =
           'Selected: ' + record.name + ' (' + Math.round(record.size / 1024) + ' KB)';
-        status('Saved replacement loaded. Restart Stereo Madness or replay it to apply.');
+        var applied = applyReplacementToSounds();
+        status(applied
+          ? 'Saved replacement loaded and assigned. Restart the level to hear it.'
+          : 'Saved replacement loaded. Enter Stereo Madness, then reselect the file if it does not apply.');
       } else {
         status('Ready. Import an MP3 or OGG to test replacement.');
       }
