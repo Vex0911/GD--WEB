@@ -28,3 +28,13 @@
 #vexMenuFooter{height:32px;flex:0 0 32px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;border-top:1px solid #a78bfa18;color:#756d87;font-size:9px;letter-spacing:1px}
 #vexMenuFooter b{color:#a78bfa;font-weight:700}
 @media(max-width:560px){#vexMenuWindow{width:calc(100vw - 18px);height:min(520px,calc(100vh - 18px))}#vexMenuNav{width:128px;flex-basis:128px;padding:10px 6px}.vexMenuTab{gap:7px;padding:9px 7px;font-size:11px}#vexMenuContent{padding:18px 14px}#vexMenuHeader{padding:0 12px}}
+
+/* Keep the menu independent of Geometry Dash's bitmap/custom game fonts. */
+#vexMenuRoot,
+#vexMenuRoot *,
+#vexMenuRoot *::before,
+#vexMenuRoot *::after {
+  font-family: Arial, Helvetica, sans-serif !important;
+  font-variant-ligatures: none !important;
+  text-transform: none;
+}
