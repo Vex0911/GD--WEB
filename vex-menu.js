@@ -256,7 +256,7 @@
     fileInput.addEventListener('change', function () {
       var file = fileInput.files && fileInput.files[0];
       if (!file) return;
-      if (!/\\.js$/i.test(file.name)) {
+      if (!/\.js$/i.test(file.name)) {
         setStatus('Please select a .js file.', true);
         fileInput.value = '';
         return;
