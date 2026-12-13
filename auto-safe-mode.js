@@ -1,40 +1,35 @@
 // auto-safe-mode.js
-// State manager for VEX MENU Auto Safe Mode.
-// This file does not hook the game's save system yet.
+// Reads the shared numeric cheat state used by VEX MENU.
+// 0 = noclip off; 1 = noclip on.
 
 (function () {
   "use strict";
 
-  const activeCheats = new Set();
+  if (typeof window.noclip !== "number") {
+    window.noclip = 0;
+  }
 
   function isSafeModeActive() {
-    return activeCheats.size > 0;
+    return window.noclip === 1;
   }
 
-  function onCheatToggle(cheatName, enabled) {
-    if (enabled) {
-      activeCheats.add(cheatName);
-    } else {
-      activeCheats.delete(cheatName);
-    }
-
-    console.log(
-      `[AutoSafeMode] Active cheats: ${[...activeCheats].join(", ") || "none"}`
-    );
-
-    console.log(
-      `[AutoSafeMode] Saving: ${isSafeModeActive() ? "BLOCKED" : "ALLOWED"}`
-    );
-  }
-
-  // The game's save/record handlers must check this before saving.
   function canSaveProgress() {
     return !isSafeModeActive();
   }
 
+  function onNoclipToggle(value) {
+    window.noclip = value === 1 ? 1 : 0;
+
+    console.log("[AutoSafeMode] Noclip: " + window.noclip);
+    console.log(
+      "[AutoSafeMode] Saving: " +
+      (canSaveProgress() ? "ALLOWED" : "BLOCKED")
+    );
+  }
+
   window.AutoSafeMode = {
-    onCheatToggle,
-    isSafeModeActive,
-    canSaveProgress
+    isSafeModeActive: isSafeModeActive,
+    canSaveProgress: canSaveProgress,
+    onNoclipToggle: onNoclipToggle
   };
 })();
