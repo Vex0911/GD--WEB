@@ -3,6 +3,7 @@
 
   var style=document.createElement('style');
   style.textContent=
+    '#gdAredlButton,#gdAredlOverlay,#gdAredlOverlay *{font-family:Arial,Helvetica,sans-serif!important}' +
     '#gdAredlButton{position:fixed;z-index:2147483000;top:12px;right:12px;padding:8px 13px;border:1px solid rgba(255,156,53,.8);border-radius:10px;background:rgba(24,25,33,.94);color:#ffd09a;font:800 13px/1.2 system-ui,Arial,sans-serif;box-shadow:0 3px 14px #0008;backdrop-filter:blur(8px);cursor:pointer}' +
     '#gdAredlOverlay{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;padding:3vh 2vw;background:rgba(0,0,0,.78);backdrop-filter:blur(5px)}' +
     '#gdAredlOverlay.gd-aredl-open{display:flex}' +
