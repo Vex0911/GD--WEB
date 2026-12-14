@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AREDL · GD-WEB</title>
+<style>
+:root{color-scheme:dark;--bg:#101116;--panel:#1b1d26;--panel2:#242735;--line:#363949;--text:#f4f5fb;--muted:#a9adbd;--accent:#ff9c35;--accent2:#ffbf67}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#27202a 0,#101116 55%);color:var(--text);font:15px/1.5 Inter,system-ui,Segoe UI,Arial,sans-serif;min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:#12131beF;border-bottom:1px solid var(--line);backdrop-filter:blur(14px)}
+.top{max-width:1100px;margin:auto;padding:14px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+a{color:var(--accent2)}.back{color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel)}
+.brand{font-weight:900;font-size:20px;letter-spacing:.3px}.brand span{color:var(--accent)}
+main{max-width:1100px;margin:28px auto;padding:0 20px 60px}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:22px}
+h1{font-size:clamp(28px,5vw,42px);margin:0 0 5px}.sub{color:var(--muted);margin:0}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+input,select,button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+input{flex:1;min-width:210px}button{cursor:pointer}button:hover,.back:hover{border-color:var(--accent)}
+.tabs{display:flex;gap:8px}.tab[aria-pressed=true]{background:var(--accent);color:#21160b;border-color:var(--accent);font-weight:800}
+.meta{color:var(--muted);font-size:13px;margin:10px 0}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:#171922}
+table{border-collapse:collapse;width:100%;min-width:650px}th,td{text-align:left;padding:12px 14px;border-bottom:1px solid #2c2f3c}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.07em;background:#1e202a}
+tr:last-child td{border-bottom:0}tbody tr:hover{background:#222532}
+.rank{font-weight:800;color:var(--accent2);width:80px}.level{font-weight:750}.subline{font-size:12px;color:var(--muted);font-weight:400}
+.status{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:3px 8px;color:var(--muted);white-space:nowrap}
+.actions{display:flex;align-items:center;gap:7px}.small{font-size:12px;padding:6px 9px}
+.pager{display:flex;align-items:center;justify-content:center;gap:12px;margin:18px 0}.pager button:disabled{opacity:.4;cursor:not-allowed}
+.notice{padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--muted)}
+.detail{padding:12px 14px;background:#13151d;color:var(--muted);font-size:13px;white-space:normal}.detail a{margin-right:12px}
+footer{color:var(--muted);font-size:12px;margin-top:24px}
+@media(max-width:600px){main{padding:0 12px 40px}.top{padding:12px}.hero{align-items:flex-start}.controls>*{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="top"><a class="back" href="./">← Back to GD-WEB</a><div class="brand"><span>AREDL</span> / GD-WEB</div><div style="margin-left:auto"><a href="https://aredl.net/" target="_blank" rel="noopener">Official AREDL ↗</a></div></div></header>
+<main>
+<section class="hero"><div><h1>Extreme Demon List</h1><p class="sub">Browse the live All Rated Extreme Demons List data.</p></div><div class="tabs"><button class="tab" data-list="aredl" aria-pressed="true">Classic</button><button class="tab" data-list="arepl" aria-pressed="false">Platformer</button></div></section>
+<div class="controls"><input id="search" type="search" placeholder="Search levels or GD IDs…" autocomplete="off"><select id="status"><option value="all">All statuses</option><option value="MainList">Main list</option><option value="Legacy">Legacy</option></select><button id="refresh">Refresh</button></div>
+<div id="meta" class="meta">Loading AREDL…</div>
+<div id="content" class="notice" role="status">Connecting to the AREDL API…</div>
+<div class="pager"><button id="prev" disabled>← Previous</button><span id="page">Page 1</span><button id="next" disabled>Next →</button></div>
+<footer>Data is fetched from the official AREDL API. Placements are community rankings and are not an objective measure of difficulty. <a href="https://api.aredl.net/v2/docs" target="_blank" rel="noopener">API documentation</a>.</footer>
+</main>
+<script>
+(function(){
+'use strict';
+var API='https://api.aredl.net/v2/api/';
+var list='aredl',all=[],page=1,pageSize=50,loading=false;
+var $=function(id){return document.getElementById(id)};
+var content=$('content'),meta=$('meta'),search=$('search'),status=$('status');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function getStatus(x){return x.status||'Unknown'}
+function filtered(){
+var q=search.value.trim().toLowerCase(),st=status.value;
+return all.filter(function(x){
+var name=String(x.name||'').toLowerCase(),id=String(x.level_id==null?'':x.level_id);
+return (!q||name.indexOf(q)>=0||id.indexOf(q)>=0)&& (st==='all'||getStatus(x)===st);
+});
+}
+function render(){
+var rows=filtered(),pages=Math.max(1,Math.ceil(rows.length/pageSize));
+if(page>pages)page=pages;
+var start=(page-1)*pageSize,shown=rows.slice(start,start+pageSize);
+meta.textContent=rows.length.toLocaleString()+' levels · '+(list==='aredl'?'Classic':'Platformer')+' · live API data';
+if(!shown.length){content.className='notice';content.textContent='No levels match that search.';}
+else{
+var html='<div class="table-wrap"><table><thead><tr><th>Rank</th><th>Level</th><th>Points</th><th>GD ID</th><th>Status</th><th></th></tr></thead><tbody>';
+shown.forEach(function(x){
+var rank=x.position==null?'—':'#'+x.position;
+html+='<tr data-id="'+esc(x.id)+'"><td class="rank">'+esc(rank)+'</td><td><div class="level">'+esc(x.name)+'</div>'+(x.two_player?'<div class="subline">2-player</div>':'')+'</td><td>'+Number(x.points||0).toLocaleString()+'</td><td>'+esc(x.level_id)+'</td><td><span class="status">'+esc(getStatus(x))+'</span></td><td><div class="actions"><button class="small copy" data-gdid="'+esc(x.level_id)+'">Copy ID</button><button class="small details" data-id="'+esc(x.id)+'">Details</button></div></td></tr><tr id="detail-'+esc(x.id)+'" hidden><td colspan="6" class="detail"></td></tr>';
+});
+html+='</tbody></table></div>';content.className='';content.innerHTML=html;
+}
+$('page').textContent='Page '+page+' / '+pages;
+$('prev').disabled=page<=1;$('next').disabled=page>=pages;
+}
+async function load(){
+if(loading)return;loading=true;content.className='notice';content.textContent='Loading '+(list==='aredl'?'classic':'platformer')+' levels…';meta.textContent='Contacting AREDL…';
+try{
+var url=API+list+'/levels?exclude_pending=true&exclude_removed=true&exclude_legacy=false';
+var res=await fetch(url,{headers:{'Accept':'application/json'},cache:'no-cache'});
+if(!res.ok)throw new Error('AREDL API returned HTTP '+res.status);
+var data=await res.json();if(!Array.isArray(data))throw new Error('Unexpected response from AREDL.');
+all=data.slice().sort(function(a,b){if(a.position==null)return 1;if(b.position==null)return -1;return a.position-b.position;});
+page=1;render();
+}catch(e){content.className='notice';content.textContent='Could not load the AREDL list: '+e.message+'. Check your connection or open the official list.';meta.textContent='AREDL unavailable';}
+finally{loading=false;}
+}
+document.querySelectorAll('.tab').forEach(function(b){b.addEventListener('click',function(){list=b.dataset.list;document.querySelectorAll('.tab').forEach(function(t){t.setAttribute('aria-pressed',String(t===b));});load();});});
+search.addEventListener('input',function(){page=1;render();});
+status.addEventListener('change',function(){page=1;render();});
+$('refresh').addEventListener('click',load);
+$('prev').addEventListener('click',function(){page--;render();});
+$('next').addEventListener('click',function(){page++;render();});
+content.addEventListener('click',async function(e){
+var copy=e.target.closest('.copy');
+if(copy){try{await navigator.clipboard.writeText(copy.dataset.gdid);copy.textContent='Copied';setTimeout(function(){copy.textContent='Copy ID';},1200);}catch(_){copy.textContent='Copy failed';}return;}
+var btn=e.target.closest('.details');if(!btn)return;
+var id=btn.dataset.id,row=$('detail-'+id),cell=row&&row.querySelector('td');if(!cell)return;
+if(!row.hidden){row.hidden=true;return;}
+row.hidden=false;cell.textContent='Loading level details…';btn.disabled=true;
+try{
+var res=await fetch(API+list+'/levels/'+encodeURIComponent(id),{headers:{'Accept':'application/json'}});
+if(!res.ok)throw new Error('HTTP '+res.status);
+var d=await res.json(),v=(d.verifications||[])[0],parts=[];
+if(d.publisher&& (d.publisher.global_name||d.publisher.username))parts.push('Publisher: '+esc(d.publisher.global_name||d.publisher.username));
+if(d.creators&&d.creators.length)parts.push('Creators: '+esc(d.creators.map(function(c){return c.global_name||c.username||''}).filter(Boolean).join(', ')));
+if(v&&v.video_url)parts.push('<a href="'+esc(v.video_url)+'" target="_blank" rel="noopener">Verification video ↗</a>');
+if(d.description)parts.push(esc(d.description));
+cell.innerHTML=parts.length?parts.join(' · '):'No additional public details available.';
+}catch(err){cell.textContent='Could not load details: '+err.message;}
+finally{btn.disabled=false;}
+});
+load();
+})();
+</script>
+</body>
+</html>
